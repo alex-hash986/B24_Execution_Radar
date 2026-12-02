@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="htmx-config" content='{"selfRequestsOnly":true,"allowEval":false,"allowScriptTags":false}'>
+  <title>B24 Execution Radar</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>B24 Execution Radar</h1>
+      <form id="radar-mode" method="get" action="/dashboard">
+        <label for="mode">Режим данных</label>
+        <select name="mode" id="mode" hx-get="/dashboard/fragments/summary" hx-target="#panel">
+          {% for option in modes %}
+          <option value="{{ option }}" {% if option == mode %}selected{% endif %}>
+            {{ "Эмулятор" if option == "emulator" else "Битрикс24" }}
+          </option>
+          {% endfor %}
+        </select>
+        <noscript><button>Открыть</button></noscript>
+      </form>
+    </header>
+    <nav aria-label="Разделы отчёта">
+      <button hx-get="/dashboard/fragments/summary" hx-include="#mode" hx-target="#panel">Прогноз и касса</button>
+      <button hx-get="/dashboard/fragments/risk" hx-include="#mode" hx-target="#panel">Риск-радар</button>
+      <button hx-get="/dashboard/fragments/sla" hx-include="#mode" hx-target="#panel">Открытые линии</button>
+    </nav>
+    <section id="panel" aria-live="polite">{% include "panel.html" %}</section>
+  </main>
+</body>
+</html>

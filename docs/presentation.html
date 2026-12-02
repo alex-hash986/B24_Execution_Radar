@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B24 Execution Radar — сценарий окупаемости</title>
+<style>
+:root{color-scheme:dark;--bg:#101a21;--panel:#17252e;--line:#3b535e;--text:#eef6f5;--muted:#b7cacd;--accent:#79f0cd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+main{width:min(72rem,calc(100% - 2rem));margin:auto;padding:3rem 0}
+header{padding:2rem 0 2.5rem;border-top:4px solid var(--accent)}
+h1,h2,h3,p{margin:0 0 .75rem}
+h1{font-size:clamp(2.3rem,7vw,5.3rem);line-height:1.05;letter-spacing:-.06em}
+h2{font-size:clamp(1.5rem,4vw,2.2rem);letter-spacing:-.035em}
+p,summary{color:var(--muted)}
+a,output{color:var(--accent)}
+.flow,.calculator,.inputs{display:grid;gap:1rem}
+.flow{grid-template-columns:repeat(3,1fr);margin-bottom:3rem}
+.calculator{grid-template-columns:1.4fr 1fr;align-items:start}
+.inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+article,form,aside{background:var(--panel);padding:1.25rem;border:1px solid var(--line);border-radius:.85rem;min-width:0}
+label{display:grid;gap:.4rem;align-content:end;font-size:.9rem}
+input,button{font:inherit;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.4rem}
+input{width:100%;background:var(--bg);color:var(--text)}
+button{background:var(--accent);color:var(--bg);cursor:pointer;margin-top:1rem;font-weight:700}
+a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+dl{margin:.5rem 0}
+dt{color:var(--muted);margin-top:1rem}
+dd{margin:0}
+output{font-size:clamp(1.45rem,3.5vw,2.35rem);line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+details{margin:1.25rem 0}
+summary{cursor:pointer}
+#status{margin-top:.65rem}
+#status:empty{display:none}
+@media(max-width:48rem){.flow,.calculator{grid-template-columns:1fr}}
+@media(max-width:28rem){.inputs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>B24 Execution Radar</h1>
+<p>РОП видит зависшие сделки и необработанные обращения. Собственник получает прогноз поступлений и кассового разрыва.</p>
+<a href="#roi">Оценить экономику отдела</a>
+</header>
+<section class="flow" aria-label="Как работает Radar">
+<article><h3>E1 · Сделки</h3><p>Риск по времени без движения и возвратам на предыдущие стадии.</p></article>
+<article><h3>E2 · Открытые линии</h3><p>Рабочее время ответа и сигнал закрытия с необработанным сообщением.</p></article>
+<article><h3>E3 · Прогноз</h3><p>Ожидаемая выручка, поступления и разрыв по подтверждённым входам.</p></article>
+</section>
+<section id="roi" aria-labelledby="roi-title">
+<h2 id="roi-title">Калькулятор окупаемости</h2>
+<p>Стартовые числа иллюстрируют сценарий. Подставьте свои данные. Все вычисления выполняются в этом файле.</p>
+<div class="calculator">
+<form id="scenario">
+<div class="inputs">
+<label>Оборот в месяц, ₽ <input id="turnover" type="number" min="0" max="1000000000000000" step="any" value="10000000" required></label>
+<label>Средний чек, ₽ <input id="ticket" type="number" min="0.01" step="any" value="100000" required></label>
+<label>Менеджеры, чел. <input id="managers" type="number" min="1" step="1" value="10" required></label>
+<label>Откаты и просрочки, % оборота <input id="delays" type="number" min="0" max="100" step="any" value="8" required></label>
+<label>Тихие сливы, % оборота <input id="drops" type="number" min="0" max="100" step="any" value="4" required></label>
+<label>Доля спасённых тихих сливов, % <input id="recovery" type="number" min="0" max="100" step="any" value="25" required></label>
+<label>Доля ускоренных оплат, % <input id="acceleration" type="number" min="0" max="100" step="any" value="25" required></label>
+<label>Исходный кассовый разрыв, ₽ <input id="gap" type="number" min="0" step="any" value="300000" required></label>
+<label>Валовая маржа, % <input id="margin" type="number" min="0" max="100" step="any" value="40" required></label>
+<label>Разовое внедрение, ₽ <input id="setup" type="number" min="0" step="any" value="120000" required></label>
+<label>Сопровождение в месяц, ₽ <input id="monthly" type="number" min="0" step="any" value="15000" required></label>
+</div>
+<button type="submit">Рассчитать</button>
+<p id="status" role="status"></p>
+</form>
+<aside aria-labelledby="result-title">
+<h3 id="result-title">Результат сценария</h3>
+<dl aria-live="polite">
+<dt>Спасённая выручка в месяц</dt><dd><output id="revenue">—</output></dd>
+<dt>Предотвращённая часть кассового разрыва</dt><dd><output id="prevented">—</output></dd>
+<dt>Срок окупаемости</dt><dd><output id="payback">—</output></dd>
+<dt>Спасённые сделки на менеджера в месяц</dt><dd><output id="perManager">—</output></dd>
+</dl>
+</aside>
+</div>
+<details>
+<summary>Формулы и допущения</summary>
+<p>Две доли считаются от оборота. Для сделок с обоими признаками введите сумму только в одну группу. Спасённая выручка = оборот × доля тихих сливов × доля спасения. Средний чек и число менеджеров переводят эту сумму в эквивалент сделок на менеджера.</p>
+<p>Ускоренные оплаты = оборот × доля откатов и просрочек × доля ускорения. Предотвращённая часть разрыва ограничена исходным разрывом. Расчёт предполагает, что ускоренные оплаты поступят в период дефицита.</p>
+<p>Окупаемость = разовое внедрение ÷ (спасённая выручка × валовая маржа − ежемесячное сопровождение). Ускорение оплат учитывается отдельно от прибыли. При неположительном месячном эффекте срок не определяется. Калькулятор моделирует эффект вмешательства. Рабочий прогноз E3 рассчитывается по данным сделок и закрытой когорте.</p>
+</details>
+<noscript><p>Для расчёта включите JavaScript в браузере.</p></noscript>
+</section>
+</main>
+<script>
+"use strict";
+const form = document.getElementById("scenario");
+const status = document.getElementById("status");
+const outputs = ["revenue", "prevented", "payback", "perManager"];
+const money = new Intl.NumberFormat("ru-RU", {
+  style: "currency", currency: "RUB", maximumFractionDigits: 2
+});
+const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const read = id => document.getElementById(id).valueAsNumber;
+const share = id => read(id) / 100;
+
+function calculate() {
+  const valid = form.checkValidity();
+  const overlap = read("delays") + read("drops") > 100;
+  if (!valid || overlap) {
+    status.textContent = valid ? "Сумма двух долей оборота должна быть не выше 100%." :
+      "Заполните поля числами в допустимых диапазонах.";
+    outputs.forEach(id => { document.getElementById(id).textContent = "—"; });
+    return;
+  }
+  status.textContent = "";
+  const revenue = read("turnover") * share("drops") * share("recovery");
+  const accelerated = read("turnover") * share("delays") * share("acceleration");
+  const prevented = Math.min(read("gap"), accelerated);
+  const net = revenue * share("margin") - read("monthly");
+  const months = net > 0 ? read("setup") / net : Infinity;
+  document.getElementById("revenue").textContent = money.format(revenue);
+  document.getElementById("prevented").textContent = money.format(prevented);
+  document.getElementById("payback").textContent =
+    Number.isFinite(months) ? number.format(months) + " мес." : "Не определяется";
+  document.getElementById("perManager").textContent =
+    number.format(revenue / read("ticket") / read("managers"));
+}
+
+form.addEventListener("input", calculate);
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  calculate();
+});
+calculate();
+</script>
+</body>
+</html>

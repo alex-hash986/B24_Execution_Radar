@@ -1,0 +1,43 @@
+{% macro metric(value) -%}
+  {{ value if value is not none else "—" }}
+{%- endmacro %}
+{% if result %}
+<div class="cycle">
+  <span>Срез {{ result.as_of.strftime('%Y-%m-%d %H:%M %Z') }} · {{ "Проверочный запуск" if result.dry_run else "Рабочий запуск" }}</span>
+  <a href="/api/v1/reports/excel/{{ result.cycle_id }}?mode={{ mode }}">Скачать Excel</a>
+</div>
+{% if section == "summary" %}
+<h2>Прогноз выручки и касса</h2>
+<p>Период {{ result.period.start_date }} — {{ result.period.end_date }} (конец исключён)</p>
+<dl class="metrics">
+  <div><dt>Ожидаемая выручка</dt><dd>{{ result.forecast.expected_revenue_rub }} ₽</dd></div>
+  <div><dt>Ожидаемые поступления</dt><dd>{{ result.forecast.expected_receipts_rub }} ₽</dd></div>
+  <div><dt>Конечный остаток</dt><dd>{{ result.forecast.closing_cash_rub }} ₽</dd></div>
+  <div><dt>Кассовый разрыв</dt><dd>{{ result.forecast.cash_gap_rub }} ₽</dd></div>
+</dl>
+<p>Вне прогноза {{ result.forecast_excluded_count }} сделок. Пробелы E2 в прогнозе у {{ result.forecast.missing_e2_count }} сделок.</p>
+{% elif section == "risk" %}
+<h2>Риск-радар сделок</h2>
+<div class="table-scroll"><table>
+  <thead><tr><th>Сделка</th><th>Менеджер</th><th>Балл</th><th>Уровень</th><th>Возвраты</th><th>Пробел E1</th><th>Вне прогноза</th></tr></thead>
+  <tbody>{% for deal in result.deals %}
+  <tr><th>{{ deal.deal_id }}</th><td>{{ metric(deal.manager_alias) }}</td><td>{{ metric(deal.score) }}</td>
+    <td class="{{ deal.level or '' }}">{{ metric(deal.level) }}</td><td>{{ metric(deal.bounces) }}</td>
+    <td>{{ metric(deal.e1_gap) }}</td><td>{{ "Да" if deal.forecast_gap else "—" }}</td></tr>
+  {% else %}<tr><td colspan="7">Сделок в выборке нет.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<h2>Аудит Открытых линий</h2>
+<div class="table-scroll"><table>
+  <thead><tr><th>Сделка</th><th>Сессия</th><th>Первый ответ, раб. с</th><th>Решение, раб. с</th><th>Календарь</th><th>Вердикт</th><th>Пробел E2</th></tr></thead>
+  <tbody>{% for deal in result.deals %}
+  <tr><th>{{ deal.deal_id }}</th><td>{{ metric(deal.session_id) }}</td>
+    <td>{{ metric(deal.first_response_sec) }}</td><td>{{ metric(deal.resolution_sec) }}</td>
+    <td>{{ metric(deal.schedule_source) }}</td><td>{{ deal.verdict }}</td><td>{{ metric(deal.e2_gap) }}</td></tr>
+  {% else %}<tr><td colspan="7">Сделок в выборке нет.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% else %}
+<h2>Нет завершённых циклов</h2>
+<p>Запустите цикл через <code>POST /api/v1/radar/run</code> и обновите дашборд.</p>
+{% endif %}
